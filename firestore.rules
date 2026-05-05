@@ -1,0 +1,70 @@
+rules_version = '2';
+
+// BOOKED. Firestore security rules.
+//
+// Multi-tenant from day one — owners can only read/write their own shop.
+// The customer-facing booking page writes to a shop that the customer is
+// NOT authenticated for, so we allow specific *create-only* paths for
+// public booking. Everything else requires auth.
+//
+// Phase 2 TODO:
+//   - Add Cloud Function-only writes for /messages (Twilio webhooks)
+//   - Lock down /shops/{shopId} field-level (subscription, twilioSid etc.
+//     should be writable only by the backend, not the dashboard)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper — does the requester own the shop?
+    function isShopOwner(shopId) {
+      return request.auth != null
+        && request.auth.uid == get(/databases/$(database)/documents/shops/$(shopId)).data.ownerUid;
+    }
+
+    // /shops/{shopId} ----------------------------------------------------
+    match /shops/{shopId} {
+      // Owners read their own shop. Public can read shop *metadata* needed
+      // by the booking page (name, hours, services come from subcollection).
+      allow read: if true;
+      // Only the owner can update the shop doc. Creation happens via Cloud
+      // Function on Stripe checkout success.
+      allow update: if isShopOwner(shopId);
+      allow create, delete: if false; // backend only
+
+      // /shops/{shopId}/services/{serviceId}
+      match /services/{serviceId} {
+        allow read: if true; // public — booking page lists them
+        allow write: if isShopOwner(shopId);
+      }
+
+      // /shops/{shopId}/customers/{customerId}
+      match /customers/{customerId} {
+        allow read, write: if isShopOwner(shopId);
+        // Public booking creates a customer if they're new — backend
+        // Cloud Function handles dedupe by phone, not direct client write.
+        allow create: if request.auth == null
+          && request.resource.data.keys().hasOnly([
+            'name', 'phone', 'email', 'firstVisit', 'lastVisit',
+            'visitCount', 'totalSpent', 'tags', 'status',
+            'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.status == 'new';
+      }
+
+      // /shops/{shopId}/appointments/{apptId}
+      match /appointments/{apptId} {
+        allow read, update, delete: if isShopOwner(shopId);
+        // Public booking creates appointments. Status must start as 'booked'.
+        allow create: if request.resource.data.status == 'booked'
+          && request.resource.data.source == 'online';
+      }
+
+      // /shops/{shopId}/messages/{messageId}
+      match /messages/{messageId} {
+        allow read: if isShopOwner(shopId);
+        // Writes only from backend (Cloud Functions w/ Twilio).
+        allow write: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+   BOOKED. design tokens
+   These mirror the Tailwind config so the landing page (which
+   uses raw CSS for its detailed editorial layout) stays in sync
+   with the rest of the app.
+   ============================================================ */
+:root {
+  --ink: #0e1a2b;
+  --ink-soft: #1b2940;
+  --bone: #f5f1e8;
+  --bone-warm: #ebe4d2;
+  --paper: #faf7ee;
+  --rust: #d7411e;
+  --rust-deep: #a82f14;
+  --gold: #c9a55a;
+  --line: rgba(14, 26, 43, 0.12);
+  --line-strong: rgba(14, 26, 43, 0.6);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.55;
+}
