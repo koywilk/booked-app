@@ -425,7 +425,7 @@ export default function Landing() {
           you.
         </p>
         <a
-          href="mailto:hello@bookedapp.io?subject=Demo%20Request"
+          href="mailto:koywilkinson1@gmail.com?subject=Demo%20Request"
           className="btn-primary"
         >
           Book my demo
@@ -438,7 +438,7 @@ export default function Landing() {
             © 2026 BOOKED. — Built for shops that book by hand.
           </div>
           <div className="contact">
-            <a href="mailto:hello@bookedapp.io">hello@bookedapp.io</a>
+            <a href="mailto:koywilkinson1@gmail.com">koywilkinson1@gmail.com</a>
           </div>
         </div>
       </footer>
